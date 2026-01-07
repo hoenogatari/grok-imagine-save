@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "Grok Imagine Saver",
+  "version": "1.0",
+  "description": "Save generated images from Grok Imagine with folder organization.",
+  "permissions": [
+    "downloads",
+    "storage",
+    "activeTab",
+    "contextMenus",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://x.com/*",
+    "https://twitter.com/*",
+    "https://grok.com/*",
+    "https://*.x.ai/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://x.com/*",
+        "https://twitter.com/*",
+        "https://grok.com/*"
+      ],
+      "js": [
+        "content.js"
+      ]
+    }
+  ],
+  "action": {
+    "default_popup": "popup/popup.html"
+  }
+}

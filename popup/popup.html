@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #fafafa;
+            --primary-hover: #f4f4f5;
+            --bg: #09090b;
+            --surface: #18181b;
+            --border: #27272a;
+            --text: #fafafa;
+            --text-secondary: #a1a1aa;
+            --radius: 8px;
+            --radius-sm: 6px;
+            --danger: #ef4444;
+        }
+
+        body {
+            width: 340px;
+            padding: 20px;
+            font-family: 'Inter', sans-serif;
+            /* Fallback included in font family */
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            box-sizing: border-box;
+            -webkit-font-smoothing: antialiased;
+            /* Better text rendering on windows */
+        }
+
+        h1 {
+            font-size: 18px;
+            font-weight: 700;
+            margin: 0 0 20px 0;
+            text-align: center;
+            color: var(--text);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px;
+            cursor: pointer;
+            border: none;
+            border-radius: 20px;
+            /* Pill shape */
+            font-weight: 600;
+            font-size: 13px;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn-primary {
+            background-color: transparent;
+            color: var(--text);
+            border: 2px dotted var(--text);
+        }
+
+        .btn-primary:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-style: solid;
+        }
+
+        .btn-secondary {
+            background-color: var(--surface);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background-color: #27272a;
+            border-color: #3f3f46;
+        }
+
+        .settings {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 16px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        label.section-title {
+            margin-bottom: 0;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .input-container {
+            position: relative;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            margin-bottom: 8px;
+        }
+
+        .input-container:focus-within {
+            border-color: var(--text);
+            box-shadow: 0 0 0 1px var(--text);
+        }
+
+        .backdrop,
+        input[type="text"] {
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            padding: 10px 12px;
+            width: 100%;
+            box-sizing: border-box;
+            line-height: 20px;
+            /* Explicit line-height */
+            border: none;
+            background: transparent;
+            margin: 0;
+            letter-spacing: normal;
+        }
+
+        .backdrop {
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+            pointer-events: none;
+            color: var(--text-secondary);
+            /* Normal text color */
+            white-space: pre;
+            /* Important for alignment */
+            overflow: hidden;
+        }
+
+        input[type="text"] {
+            position: relative;
+            z-index: 2;
+            color: var(--text);
+            /* Fallback for browsers with issues */
+            display: block;
+            outline: none;
+        }
+
+        /* Highlight mechanism: input text transparent to let backdrop show */
+        input[type="text"].has-highlights {
+            color: transparent;
+            caret-color: var(--text);
+        }
+
+        .var-highlight {
+            color: var(--primary);
+            /* White for variables */
+            font-weight: 600;
+            background: rgba(255, 255, 255, 0.1);
+            /* Subtle background for chips */
+            border-radius: 4px;
+            padding: 0 2px;
+            margin: 0 -2px;
+            /* Offset highlighting padding */
+        }
+
+        .preview {
+            font-size: 11px;
+            color: var(--text-secondary);
+            font-family: 'Menlo', monospace;
+            background: var(--surface);
+            padding: 10px;
+            border-radius: var(--radius-sm);
+            word-break: break-all;
+            border: 1px dashed var(--border);
+        }
+
+        .preview .p-var {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .preset-buttons {
+            display: flex;
+            gap: 6px;
+        }
+
+        .preset-btn {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--primary);
+            border: 1px solid transparent;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .preset-btn:hover {
+            background: var(--primary);
+            color: rgb(82, 79, 79);
+            transform: translateY(-1px);
+        }
+
+        /* Toggle Switch */
+        .toggle-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border);
+        }
+
+        .toggle-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 44px;
+            height: 24px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: var(--border);
+            transition: .4s;
+            border-radius: 24px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: var(--text);
+            transition: .4s;
+            border-radius: 50%;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+        }
+
+        input:checked+.slider {
+            background-color: var(--primary);
+        }
+
+        input:checked+.slider:before {
+            transform: translateX(20px);
+            background-color: var(--bg);
+        }
+
+        /* Options Row */
+        .options-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+        }
+
+        .btn-pill {
+            flex: 1;
+            padding: 10px;
+            font-size: 12px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text-secondary);
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+
+        .btn-pill:hover {
+            background: var(--bg);
+            border-color: var(--text-secondary);
+            color: var(--text);
+        }
+
+        .btn-pill.active {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--primary);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-pill.active:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .heart-icon {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background-color: var(--text);
+            position: relative;
+            transform: rotate(45deg);
+            margin-left: 4px;
+            margin-top: 2px;
+        }
+
+        .heart-icon::before,
+        .heart-icon::after {
+            content: "";
+            width: 8px;
+            height: 8px;
+            background-color: var(--text);
+            border-radius: 50%;
+            position: absolute;
+        }
+
+        .heart-icon::before {
+            left: -4px;
+            top: 0;
+        }
+
+        .heart-icon::after {
+            left: 0;
+            top: -4px;
+        }
+
+        @keyframes glow {
+            0% {
+                box-shadow: 0 0 5px rgba(255, 255, 255, 0.1);
+                border-color: rgba(255, 255, 255, 0.2);
+            }
+
+            50% {
+                box-shadow: 0 0 15px rgba(255, 255, 255, 0.3);
+                border-color: rgba(255, 255, 255, 0.5);
+            }
+
+            100% {
+                box-shadow: 0 0 5px rgba(255, 255, 255, 0.1);
+                border-color: rgba(255, 255, 255, 0.2);
+            }
+        }
+
+        #btnDonate {
+            animation: glow 3s infinite ease-in-out;
+        }
+
+        #status {
+            margin-top: 16px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            text-align: center;
+            min-height: 20px;
+            font-weight: 500;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Grok Saver</h1>
+
+    <div class="action-buttons">
+        <button id="btnDownloadAll" class="btn-primary">
+            <span>Download All</span>
+        </button>
+        <button id="btnDownloadZip" class="btn-secondary">
+            <span>Download Zip</span>
+        </button>
+    </div>
+
+    <div class="settings">
+        <div class="input-group">
+            <div class="input-header">
+                <label class="section-title" for="folderFormat">Folder Format</label>
+                <div class="preset-buttons">
+                    <span class="preset-btn" data-val="Grok/{Date}/">Dated</span>
+                    <span class="preset-btn" data-val="Grok/{Prompt}/">Topic</span>
+                    <span class="preset-btn" data-val="Grok/">Flat</span>
+                </div>
+            </div>
+
+            <div class="input-container">
+                <div class="backdrop" id="highlights"></div>
+                <input type="text" id="folderFormat" value="Grok/{Date}/" class="has-highlights" spellcheck="false">
+            </div>
+
+            <div class="preview" id="folderPreview">Preview: Grok/<span class="p-var">2024-01-07</span>/</div>
+        </div>
+
+        <div class="options-row">
+            <div style="display: flex; align-items: center; gap: 10px; flex: 1;">
+                <span class="toggle-label" style="font-size: 12px; color: var(--text-secondary);">Skip Duplicates</span>
+                <label class="toggle-switch" style="transform: scale(0.8); margin: 0;">
+                    <input type="checkbox" id="skipDuplicates" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+            <button id="btnDonate" class="btn-pill" style="flex: 0 0 auto; padding: 8px 16px;">
+                <span>Donate <span class="heart-icon"></span></span>
+            </button>
+        </div>
+    </div>
+
+    <div id="status"></div>
+    <script src="popup.js"></script>
+</body>
+
+</html>
