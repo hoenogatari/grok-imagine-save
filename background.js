@@ -19,6 +19,48 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
         return true;
     }
+
+    if (request.action === "getCapturedImages") {
+        const tabId = sender.tab ? sender.tab.id : null;
+        if (tabId && capturedImages.has(tabId)) {
+            sendResponse({ images: Array.from(capturedImages.get(tabId)) });
+        } else {
+            sendResponse({ images: [] });
+        }
+        // No return true needed as this is synchronous
+    }
+});
+
+// Store captured image URLs per tab
+const capturedImages = new Map();
+
+// Listen for network requests to capture image URLs (mimicking "Application > Frames")
+chrome.webRequest.onCompleted.addListener(
+    (details) => {
+        // Log EVERYTHING to see if we are even triggering
+        console.log("[Background] Request:", details.url, "Type:", details.type);
+
+        if (details.type === 'image' || details.url.match(/\.(jpg|jpeg|png|webp|mp4)/i)) {
+            // Only care about main frame or subframe requests mostly, but images are resources.
+            // We store by tabId
+            if (details.tabId === -1) return;
+
+            console.log(`[Background] Capturing Image [Tab ${details.tabId}]:`, details.url);
+
+            if (!capturedImages.has(details.tabId)) {
+                capturedImages.set(details.tabId, new Set());
+            }
+            capturedImages.get(details.tabId).add(details.url);
+        }
+    },
+    { urls: ["<all_urls>"] }
+);
+
+// Clean up when tab is closed
+chrome.tabs.onRemoved.addListener((tabId) => {
+    if (capturedImages.has(tabId)) {
+        capturedImages.delete(tabId);
+    }
 });
 
 // Helper to generate a stable unique key for an image
@@ -57,8 +99,20 @@ async function handleDownloads(images, settings, sendResponse) {
             const downloadedIds = new Set(stored.downloadedIds || []);
 
             const initialCount = images.length;
-            // Filter explicitly
-            imagesToDownload = images.filter(img => {
+
+            // 1. Deduplicate within the batch first
+            const uniqueBatch = [];
+            const seenInBatch = new Set();
+            images.forEach(img => {
+                const key = generateImageKey(img);
+                if (!seenInBatch.has(key)) {
+                    seenInBatch.add(key);
+                    uniqueBatch.push(img);
+                }
+            });
+
+            // 2. Filter out already downloaded
+            imagesToDownload = uniqueBatch.filter(img => {
                 const key = generateImageKey(img);
                 return !downloadedIds.has(key);
             });
@@ -157,26 +211,51 @@ async function downloadAsZip(images, settings) {
 }
 
 async function downloadIndividually(images, settings) {
+    // Filter out videos/mp4s if requested (implicitly requested by user now)
+    const imagesToProcess = images.filter(img => {
+        if (img.isVideo) return false;
+        if (img.hqUrl && img.hqUrl.includes('.mp4')) return false;
+        return true;
+    });
+
     const successfulImages = [];
+    // Process in batches to avoid overwhelming the network but fast enough
+    const BATCH_SIZE = 5;
 
-    for (let i = 0; i < images.length; i++) {
-        const img = images[i];
-        try {
-            const blobs = await processImageForDownload(img, settings, i);
+    for (let i = 0; i < imagesToProcess.length; i += BATCH_SIZE) {
+        const batch = imagesToProcess.slice(i, i + BATCH_SIZE);
+        const promises = batch.map(async (img, batchIdx) => {
+            const globalIndex = i + batchIdx;
+            try {
+                const blobs = await processImageForDownload(img, settings, globalIndex);
 
-            const imageUrl = await blobToDataURL(blobs.imageBlob);
+                const imageUrl = await blobToDataURL(blobs.imageBlob);
 
-            chrome.downloads.download({
-                url: imageUrl,
-                filename: blobs.filenames.fsImage,
-                conflictAction: 'uniquify'
-            });
+                // We don't need to await the download trigger strictly, but it's good for throttling
+                await new Promise((resolve, reject) => {
+                    chrome.downloads.download({
+                        url: imageUrl,
+                        filename: blobs.filenames.fsImage,
+                        conflictAction: 'uniquify'
+                    }, (id) => {
+                        if (chrome.runtime.lastError) {
+                            console.error(chrome.runtime.lastError);
+                            // We don't reject here to keep the batch moving, just log
+                            resolve();
+                        } else {
+                            resolve();
+                        }
+                    });
+                });
 
-            successfulImages.push(img);
+                successfulImages.push(img);
 
-        } catch (e) {
-            console.error("[Background] Failed to process image individually:", img, e);
-        }
+            } catch (e) {
+                console.error("[Background] Failed to process image individually:", img, e);
+            }
+        });
+
+        await Promise.all(promises);
     }
 
     // Update storage for all successful ones
@@ -194,18 +273,26 @@ function blobToDataURL(blob) {
 }
 
 async function processImageForDownload(img, settings, index) {
-    const url = img.hqUrl || img.src;
+    // Priority: content-script constructed HQ URL -> original src
+    let blob = null;
+    let usedUrl = img.hqUrl;
 
-    // Validate URL
-    if (!url) {
-        throw new Error("No URL found for image");
+    try {
+        if (!usedUrl) throw new Error("No HQ URL");
+        const response = await fetch(usedUrl);
+        if (!response.ok) throw new Error(`HQ Fetch failed: ${response.status}`);
+        blob = await response.blob();
+    } catch (e) {
+        console.warn(`[Background] HQ URL failed (${usedUrl}), trying fallback to src:`, img.src);
+        if (img.src && img.src !== usedUrl) {
+            usedUrl = img.src;
+            const response = await fetch(usedUrl);
+            if (!response.ok) throw new Error(`Fallback Fetch failed: ${response.status}`);
+            blob = await response.blob();
+        } else {
+            throw e; // Re-throw if no fallback or fallback is same
+        }
     }
-
-    const response = await fetch(url);
-    if (!response.ok) {
-        throw new Error(`Failed to fetch ${url}: ${response.status} ${response.statusText}`);
-    }
-    let blob = await response.blob();
 
     // Always Embed Metadata if possible (JPEG)
     // Strict check on blob.type to avoid piexif errors on non-jpegs (like webp/png renamed)

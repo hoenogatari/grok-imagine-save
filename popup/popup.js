@@ -41,6 +41,7 @@ async function handleDownload(asZip) {
 
     try {
         const response = await capture();
+        console.log("[Popup] Raw response from content script:", response);
 
         if (response && response.images && response.images.length > 0) {
             statusDiv.textContent = `Found ${response.images.length} images. Downloading...`;
