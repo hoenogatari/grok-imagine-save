@@ -121,14 +121,46 @@ function updatePreview() {
     previewDiv.innerHTML = "Preview: " + preview + "image_123.jpg";
 }
 
+function updatePresetHighlight() {
+    const currentVal = folderInput.value;
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+        if (btn.getAttribute('data-val') === currentVal) {
+            btn.classList.add('active');
+        } else {
+            btn.classList.remove('active');
+        }
+    });
+}
+
 document.querySelectorAll('.preset-btn').forEach(btn => {
     btn.addEventListener('click', () => {
         folderInput.value = btn.getAttribute('data-val');
         updatePreview();
+        updatePresetHighlight();
+        chrome.storage.local.set({ folderFormat: folderInput.value });
     });
 });
 
-folderInput.addEventListener('input', updatePreview);
+folderInput.addEventListener('input', () => {
+    updatePreview();
+    updatePresetHighlight();
+    chrome.storage.local.set({ folderFormat: folderInput.value });
+});
 
-// Initial call
-updatePreview();
+const skipDuplicatesCheckbox = document.getElementById('skipDuplicates');
+if (skipDuplicatesCheckbox) {
+    skipDuplicatesCheckbox.addEventListener('change', (e) => {
+        chrome.storage.local.set({ skipDuplicates: e.target.checked });
+    });
+}
+
+chrome.storage.local.get(['folderFormat', 'skipDuplicates'], function (result) {
+    if (result.folderFormat) {
+        folderInput.value = result.folderFormat;
+    }
+    if (result.skipDuplicates !== undefined && skipDuplicatesCheckbox) {
+        skipDuplicatesCheckbox.checked = result.skipDuplicates;
+    }
+    updatePreview();
+    updatePresetHighlight();
+});

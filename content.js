@@ -130,34 +130,57 @@ function injectHQButtons() {
         const btn = document.createElement('div');
         btn.textContent = "HQ";
         btn.className = "grok-saver-hq-btn"; // Mark for finding later
-        btn.style.position = 'absolute';
-        btn.style.top = '12px';
-        btn.style.right = '12px';
-        btn.style.backgroundColor = 'rgba(0, 0, 0, 0.7)';
-        btn.style.color = '#fff';
-        btn.style.padding = '6px 10px';
-        btn.style.borderRadius = '20px';
-        btn.style.cursor = 'pointer';
-        btn.style.fontFamily = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-        btn.style.fontWeight = '600';
-        btn.style.fontSize = '12px';
-        btn.style.zIndex = '9999';
-        btn.style.backdropFilter = 'blur(4px)';
-        btn.style.border = '1px solid rgba(255,255,255,0.2)';
-        btn.style.boxShadow = '0 2px 4px rgba(0,0,0,0.2)';
-        btn.style.transition = 'all 0.2s ease';
+
+        // CSS Reset & Absolute Left Alignment
+        btn.style.cssText = `
+            position: absolute !important;
+            top: 16px !important;
+            left: 16px !important;
+            right: auto !important;
+            margin: 0 !important;
+            background-color: rgba(0, 0, 0, 0.6) !important;
+            color: #fff !important;
+            border-radius: 50% !important;
+            cursor: pointer !important;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+            font-weight: 600 !important;
+            font-size: 11px !important;
+            z-index: 9999 !important;
+            backdrop-filter: blur(4px) !important;
+            border: 1px solid rgba(255,255,255,0.2) !important;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2) !important;
+            transition: all 0.2s ease !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            width: 28px !important;
+            height: 28px !important;
+            box-sizing: border-box !important;
+            letter-spacing: -0.5px !important;
+            opacity: 0 !important;
+            pointer-events: auto !important;
+        `;
         btn.title = "Download High Quality";
 
         btn.onmouseover = () => {
-            btn.style.backgroundColor = 'white';
-            btn.style.color = 'black';
-            btn.style.transform = 'scale(1.05)';
+            btn.style.setProperty('background-color', 'rgba(255, 255, 255, 0.9)', 'important');
+            btn.style.setProperty('color', '#000', 'important');
+            btn.style.setProperty('transform', 'scale(1.1)', 'important');
+            btn.style.setProperty('opacity', '1', 'important');
         };
         btn.onmouseout = () => {
-            btn.style.backgroundColor = 'rgba(0, 0, 0, 0.7)';
-            btn.style.color = 'white';
-            btn.style.transform = 'scale(1)';
+            btn.style.setProperty('background-color', 'rgba(0, 0, 0, 0.6)', 'important');
+            btn.style.setProperty('color', '#fff', 'important');
+            btn.style.setProperty('transform', 'scale(1)', 'important');
         };
+
+        container.addEventListener('mouseenter', () => {
+            btn.style.setProperty('opacity', '1', 'important');
+        });
+
+        container.addEventListener('mouseleave', () => {
+            btn.style.setProperty('opacity', '0', 'important');
+        });
 
         btn.addEventListener('click', (e) => {
             e.preventDefault();
@@ -165,20 +188,25 @@ function injectHQButtons() {
 
             btn.textContent = "⏳";
 
-            // Send download request
-            chrome.runtime.sendMessage({
-                action: "downloadImages",
-                images: [{
-                    src: img.src,
-                    hqUrl: metadata.hqUrl,
-                    id: metadata.id,
-                    prompt: prompt,
-                    isVideo: metadata.isVideo
-                }],
-                settings: { folderStructure: "{Date}/{Prompt}", flatten: false }
-            }, () => {
-                btn.textContent = "✅";
-                setTimeout(() => btn.textContent = "HQ", 2000);
+            // Get persisted folder format before downloading
+            chrome.storage.local.get(['folderFormat'], function (result) {
+                const folderFormat = result.folderFormat || "{Date}/{Prompt}";
+
+                // Send download request
+                chrome.runtime.sendMessage({
+                    action: "downloadImages",
+                    images: [{
+                        src: img.src,
+                        hqUrl: metadata.hqUrl,
+                        id: metadata.id,
+                        prompt: prompt,
+                        isVideo: metadata.isVideo
+                    }],
+                    settings: { folderStructure: folderFormat, flatten: false }
+                }, () => {
+                    btn.textContent = "✅";
+                    setTimeout(() => btn.textContent = "HQ", 2000);
+                });
             });
         });
 
